@@ -4,6 +4,6 @@
   "private": true,
   "description": "Monitoring Commissioning Alat Berat Under SIS - Web Portal for Vercel",
   "scripts": {
-    "build": "rm -rf dist && mkdir -p dist && cp -f web-vercel/index.html dist/index.html"
+    "build": "mkdir -p dist && cp -f web-vercel/index.html dist/index.html"
   }
 }

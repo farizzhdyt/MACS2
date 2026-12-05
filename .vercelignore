@@ -5,7 +5,7 @@ gradle/
 .build-outputs/
 .aistudio/
 build/
-public/
+public/assets/
 *.apk
 *.aab
 *.jks
