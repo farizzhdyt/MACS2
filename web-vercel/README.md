@@ -1,26 +1,16 @@
-# Deploy ke Vercel (`vercel.app`)
+# Monitoring Commissioning Under SIS — Versi Web & Komputer
 
-Konfigurasi Vercel sudah disiapkan di **root proyek** (`/vercel.json` dan `/.vercelignore`) maupun di dalam folder **`web-vercel/`**, sehingga bisa langsung di-deploy tanpa pengaturan rumit.
+Aplikasi ini sekarang mendukung **Web Browser**, **Instalasi Aplikasi Komputer (Desktop PWA)**, dan **Hosting Online di Vercel**.
 
-## Cara Deploy ke `vercel.app`
+## 1. Menjalankan Langsung di Komputer (Tanpa Upload ke Mana Pun)
+- **Cara Paling Cepat:** Unduh proyek (**Export ZIP**), ekstrak, lalu klik dua kali file `index.html` (atau `web-vercel/index.html`) di Windows Explorer / Finder. Aplikasi langsung terbuka di browser dan data tersimpan di komputer.
+- **Cara Local Server / PWA:** Jalankan `npm start` di folder proyek (butuh Node.js), lalu buka alamat yang muncul di Chrome/Edge.
+- **Memasang jadi Aplikasi Desktop:** Saat membuka lewat `npm start` atau dari URL `vercel.app` di Chrome/Edge, klik tombol **Install App** (atau ikon Install di address bar) agar aplikasi terpasang sebagai jendela aplikasi mandiri di komputer Anda dan tetap bisa dibuka offline.
 
-### Opsi 1: Lewat Vercel Dashboard (GitHub) — Paling Mudah
-1. Push proyek ini ke repository GitHub Anda.
-2. Buka [vercel.com/new](https://vercel.com/new) dan klik **Import** pada repository tersebut.
-3. Langsung klik **Deploy** (konfigurasi di `/vercel.json` otomatis mengarahkan ke folder `web-vercel`).
-   - *Opsional:* Jika ingin lebih spesifik, Anda juga bisa mengubah **Root Directory** menjadi `web-vercel`.
+## 2. Deploy Online ke Vercel (`vercel.app`)
+1. **Push ke GitHub**, buka [vercel.com/new](https://vercel.com/new), pilih repository ini, lalu klik **Deploy**.
+2. Atau jalankan `npx vercel --prod` dari folder proyek di terminal komputer Anda.
 
-### Opsi 2: Lewat Vercel CLI (Dari Terminal Komputer Anda)
-1. Masuk ke folder proyek di terminal komputer Anda.
-2. Jalankan salah satu perintah berikut:
-   ```bash
-   npx vercel --prod
-   ```
-   atau langsung ke folder `web-vercel`:
-   ```bash
-   npx vercel web-vercel --prod
-   ```
-3. Login ke akun Vercel saat diminta, lalu tunggu hingga URL `https://<nama-proyek>.vercel.app` muncul.
-
-## Sinkronisasi ke Google Sheets (Opsional)
-Secara default, data tersimpan otomatis di browser (`localStorage`). Jika Anda sudah memiliki Web App Google Apps Script (`doGet` / `doPost`), klik tombol **Endpoint Sheets** di kanan atas aplikasi web untuk menghubungkannya.
+## 3. Backup Data & Sinkronisasi Google Sheets
+- Gunakan tombol **Backup** dan **Restore** di header untuk menyimpan/memulihkan seluruh data unit ke file `.json`.
+- Gunakan tombol **Endpoint Sheets** jika ingin menghubungkan ke Web App Google Apps Script (`doGet` / `doPost`).

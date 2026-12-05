@@ -1,0 +1,25 @@
+{
+  "name": "Monitoring Commissioning Under SIS",
+  "short_name": "Comm Under SIS",
+  "description": "Aplikasi Web & Desktop Monitoring Commissioning Alat Berat Under SIS",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f5f7f8",
+  "theme_color": "#145950",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='42' fill='%23145950'/%3E%3Cpath d='M44 122h104l-14-44H58l-14 44zm20-56h64v12H64V66z' fill='%2384BE2A'/%3E%3Ccircle cx='68' cy='136' r='12' fill='%23ffffff'/%3E%3Ccircle cx='124' cy='136' r='12' fill='%23ffffff'/%3E%3C/svg%3E",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%23145950'/%3E%3Cpath d='M116 324h280l-36-116H152l-36 116zm52-148h176v32H168v-32z' fill='%2384BE2A'/%3E%3Ccircle cx='180' cy='364' r='32' fill='%23ffffff'/%3E%3Ccircle cx='332' cy='364' r='32' fill='%23ffffff'/%3E%3C/svg%3E",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

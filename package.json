@@ -2,8 +2,9 @@
   "name": "monitoring-commissioning-under-sis",
   "version": "1.0.0",
   "private": true,
-  "description": "Monitoring Commissioning Alat Berat Under SIS - Web Portal for Vercel",
+  "description": "Monitoring Commissioning Alat Berat Under SIS - Web & Desktop PWA",
   "scripts": {
-    "build": "mkdir -p dist && cp -f web-vercel/index.html dist/index.html"
+    "build": "mkdir -p dist && cp -f web-vercel/index.html web-vercel/manifest.webmanifest web-vercel/sw.js dist/",
+    "start": "npx serve web-vercel"
   }
 }

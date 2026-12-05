@@ -4,6 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Monitoring Commissioning Under SIS</title>
+  <meta name="theme-color" content="#145950">
+  <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23145950'/%3E%3Cpath d='M16 40h32l-4-14H20l-4 14zm6-18h20v4H22v-4z' fill='%2384BE2A'/%3E%3C/svg%3E">
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
@@ -67,11 +69,24 @@
         </div>
         <div>
           <h1 class="font-bold text-sm sm:text-base text-slate-800 leading-tight">Monitoring Commissioning Under SIS</h1>
-          <p class="text-[11px] text-slate-500">Web Portal • Siap Online di Vercel</p>
+          <p class="text-[11px] text-slate-500">Web &amp; Desktop App • Offline Ready</p>
         </div>
       </div>
 
-      <div class="flex items-center gap-2">
+      <div class="flex items-center gap-2 flex-wrap justify-end">
+        <button id="installAppBtn" onclick="installDesktopApp()" class="hidden border border-adago-lime text-adago-limeDark hover:bg-lime-50 px-3 py-2 rounded-lg text-xs font-bold transition flex items-center gap-1.5">
+          <i class="fa-solid fa-desktop"></i>
+          <span class="hidden md:inline">Install App</span>
+        </button>
+        <button onclick="exportBackupJson()" title="Cadangkan data ke file JSON" class="border border-slate-300 text-slate-700 hover:bg-slate-50 px-2.5 py-2 rounded-lg text-xs font-semibold transition flex items-center gap-1.5">
+          <i class="fa-solid fa-download"></i>
+          <span class="hidden lg:inline">Backup</span>
+        </button>
+        <label title="Pulihkan data dari file JSON" class="cursor-pointer border border-slate-300 text-slate-700 hover:bg-slate-50 px-2.5 py-2 rounded-lg text-xs font-semibold transition flex items-center gap-1.5">
+          <i class="fa-solid fa-upload"></i>
+          <span class="hidden lg:inline">Restore</span>
+          <input type="file" accept=".json,application/json" onchange="importBackupJson(event)" class="hidden">
+        </label>
         <button onclick="openGasConfigModal()" class="border border-adago-teal/40 text-adago-teal hover:bg-teal-50 px-3 py-2 rounded-lg text-xs font-semibold transition flex items-center gap-1.5">
           <i class="fa-solid fa-link"></i>
           <span class="hidden sm:inline">Endpoint Sheets</span>
@@ -348,6 +363,20 @@
             <div id="commContainer" class="space-y-2"></div>
           </div>
 
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3">
+            <div class="flex flex-wrap justify-between items-center gap-2">
+              <div>
+                <h4 class="text-xs font-bold uppercase text-slate-700">Foto Dokumentasi Unit (Opsional)</h4>
+                <p class="text-[11px] text-slate-500">Maks. 4 foto per unit, otomatis dikompres agar ringan</p>
+              </div>
+              <label class="cursor-pointer bg-adago-teal hover:bg-adago-deep text-white text-xs px-3 py-1.5 rounded-lg font-semibold inline-flex items-center gap-1.5">
+                <i class="fa-solid fa-camera"></i> Pilih Foto
+                <input type="file" id="unitPhotoInput" accept="image/*" multiple onchange="handlePhotoUpload(event)" class="hidden">
+              </label>
+            </div>
+            <div id="photoPreviewGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
+          </div>
+
           <div class="flex justify-end gap-3 pt-3 border-t border-slate-200">
             <button type="button" onclick="closeUnitModal()" class="px-4 py-2 rounded-lg border border-slate-300 text-slate-600 text-sm">Batal</button>
             <button type="submit" class="px-6 py-2 rounded-lg bg-adago-lime hover:bg-adago-limeDark text-white text-sm font-bold">Simpan Data</button>
@@ -376,8 +405,35 @@
     const STORAGE_KEY = 'sis_commissioning_units_v1';
     const GAS_URL_KEY = 'sis_gas_endpoint_url';
     let allUnitsData = [];
+    let currentEditingPhotos = [];
+    let deferredInstallPrompt = null;
     let clusterChartInstance = null;
     let lineChartInstance = null;
+
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      const btn = document.getElementById('installAppBtn');
+      if (btn) btn.classList.remove('hidden');
+    });
+
+    async function installDesktopApp() {
+      if (!deferredInstallPrompt) {
+        alert('Untuk memasang di komputer, klik ikon Install di pojok kanan address bar browser (Chrome/Edge).');
+        return;
+      }
+      deferredInstallPrompt.prompt();
+      await deferredInstallPrompt.userChoice;
+      deferredInstallPrompt = null;
+      const btn = document.getElementById('installAppBtn');
+      if (btn) btn.classList.add('hidden');
+    }
 
     function safeGetStorage(key) {
       try {
@@ -584,6 +640,7 @@
       document.getElementById('editUnitId').value = id || '';
       document.getElementById('preCommContainer').innerHTML = '';
       document.getElementById('commContainer').innerHTML = '';
+      currentEditingPhotos = [];
       if (id) {
         const u = allUnitsData.find(x => x.idUnit === id);
         if (!u) return;
@@ -600,13 +657,101 @@
         document.getElementById('suratPreCommKTT').value = u.suratPreCommKTT || 'Open';
         document.getElementById('suratRadioKTT').value = u.suratRadioKTT || 'Open';
         document.getElementById('statusCommissioning').value = u.statusCommissioning || 'Open';
+        currentEditingPhotos = Array.isArray(u.photos) ? [...u.photos] : [];
         (u.temuanPreComm || []).forEach(t => addTemuanRow('preCommContainer', t.nama, t.status));
         (u.temuanComm || []).forEach(t => addTemuanRow('commContainer', t.nama, t.status));
       } else {
         document.getElementById('modalTitle').textContent = 'Tambah Data Commissioning Unit';
       }
+      renderPhotoPreviews();
       toggleExpiredRequirement();
       document.getElementById('unitModal').classList.remove('hidden');
+    }
+
+    function renderPhotoPreviews() {
+      const grid = document.getElementById('photoPreviewGrid');
+      if (!grid) return;
+      if (!currentEditingPhotos.length) {
+        grid.innerHTML = '<p class="col-span-full text-xs text-slate-400">Belum ada foto dilampirkan.</p>';
+        return;
+      }
+      grid.innerHTML = currentEditingPhotos.map((src, idx) => `
+        <div class="relative rounded-lg overflow-hidden border border-slate-200 bg-white aspect-video">
+          <img src="${src}" alt="Foto unit ${idx + 1}" class="w-full h-full object-cover">
+          <button type="button" onclick="removePhoto(${idx})" class="absolute top-1 right-1 w-6 h-6 rounded-full bg-rose-600 text-white text-xs flex items-center justify-center shadow">&times;</button>
+        </div>
+      `).join('');
+    }
+
+    function removePhoto(idx) {
+      currentEditingPhotos.splice(idx, 1);
+      renderPhotoPreviews();
+    }
+
+    async function handlePhotoUpload(event) {
+      const files = Array.from(event.target.files || []);
+      for (const file of files) {
+        if (currentEditingPhotos.length >= 4) break;
+        const compressed = await compressImageFile(file);
+        if (compressed) currentEditingPhotos.push(compressed);
+      }
+      event.target.value = '';
+      renderPhotoPreviews();
+    }
+
+    function compressImageFile(file) {
+      return new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onload = () => {
+            const maxDim = 800;
+            let w = img.width, h = img.height;
+            if (w > maxDim || h > maxDim) {
+              if (w >= h) { h = Math.round((h * maxDim) / w); w = maxDim; }
+              else { w = Math.round((w * maxDim) / h); h = maxDim; }
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+            resolve(canvas.toDataURL('image/jpeg', 0.72));
+          };
+          img.onerror = () => resolve(null);
+          img.src = ev.target.result;
+        };
+        reader.onerror = () => resolve(null);
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function exportBackupJson() {
+      const blob = new Blob([JSON.stringify(allUnitsData, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Backup_Commissioning_SIS_${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function importBackupJson(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (!Array.isArray(parsed)) throw new Error('Format tidak valid');
+          allUnitsData = parsed;
+          persistUnits();
+          alert(`Berhasil memulihkan ${parsed.length} data unit.`);
+        } catch (err) {
+          alert('File backup JSON tidak valid.');
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
     }
 
     function closeUnitModal() {
@@ -651,7 +796,8 @@
         suratRadioKTT: document.getElementById('suratRadioKTT').value,
         statusCommissioning: document.getElementById('statusCommissioning').value,
         temuanPreComm: collectTemuan('preCommContainer'),
-        temuanComm: collectTemuan('commContainer')
+        temuanComm: collectTemuan('commContainer'),
+        photos: [...currentEditingPhotos]
       };
       const idx = allUnitsData.findIndex(x => x.idUnit === id);
       if (idx >= 0) allUnitsData[idx] = unitObj;
@@ -723,7 +869,8 @@
         </table>
         <div style="font-size:12px;">
           <p style="margin:0 0 4px;"><b>Temuan Pre-Commissioning:</b></p><ul style="margin:0 0 12px;padding-left:18px;">${preRows}</ul>
-          <p style="margin:0 0 4px;"><b>Temuan Commissioning:</b></p><ul style="margin:0;padding-left:18px;">${commRows}</ul>
+          <p style="margin:0 0 4px;"><b>Temuan Commissioning:</b></p><ul style="margin:0 0 12px;padding-left:18px;">${commRows}</ul>
+          ${(u.photos && u.photos.length) ? `<p style="margin:0 0 6px;"><b>Foto Unit:</b></p><div style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px;">${u.photos.map(p => `<img src="${p}" style="width:100%;height:150px;object-fit:cover;border-radius:6px;border:1px solid #cbd5e1;">`).join('')}</div>` : ''}
         </div>`;
       const canvas = await html2canvas(area, { scale: 2 });
       const { jsPDF } = window.jspdf;
