@@ -1,0 +1,6 @@
+{
+  "name": "SIS Fleet",
+  "description": "Aplikasi Monitoring Commissioning Alat Berat Under SIS dengan desain elegan, analitik visual, manajemen temuan, dan ekspor laporan PDF/PNG.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

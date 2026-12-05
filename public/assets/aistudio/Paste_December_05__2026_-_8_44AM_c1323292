@@ -1,0 +1,1137 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <title>Monitoring Commissioning Alat Berat Under SIS</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            navy: {
+              950: '#040a17',
+              900: '#071126',
+              850: '#0b1936',
+              800: '#0f2147',
+              700: '#173166',
+              600: '#1e428a',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #040a17;
+      color: #e2e8f0;
+    }
+    .navy-card {
+      background: linear-gradient(180deg, rgba(15, 33, 71, 0.72) 0%, rgba(11, 25, 54, 0.92) 100%);
+      border: 1px solid rgba(56, 189, 248, 0.14);
+      box-shadow: 0 10px 25px -5px rgba(2, 6, 23, 0.65);
+    }
+    .navy-input {
+      background-color: #071126;
+      border: 1px solid #1e3a6e;
+      color: #f1f5f9;
+    }
+    .navy-input:focus {
+      border-color: #38bdf8;
+      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.25);
+      outline: none;
+    }
+    .navy-input:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+      background-color: #050d1d;
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #071126; }
+    ::-webkit-scrollbar-thumb { background: #1e3a6e; border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: #2b5299; }
+  </style>
+</head>
+<body class="min-h-screen bg-navy-950 text-slate-100">
+
+  <!-- Navbar -->
+  <nav class="bg-navy-900/95 backdrop-blur border-b border-sky-400/15 sticky top-0 z-30 shadow-lg shadow-black/40">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16">
+        <div class="flex items-center gap-3">
+          <div class="bg-sky-500/20 border border-sky-400/40 p-2.5 rounded-xl text-sky-300">
+            <i class="fa-solid fa-truck-monster text-xl"></i>
+          </div>
+          <div>
+            <span class="font-bold text-base sm:text-lg tracking-tight text-white block leading-none">MONITORING COMMISSIONING UNIT</span>
+            <span class="text-xs text-sky-300/80">Deep Navy Edition • Google Sheets & Drive Synced</span>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 sm:gap-3">
+          <button onclick="runSetupDatabase()" title="Inisialisasi Otomatis Sheet, Folder Drive & Trigger Email"
+            class="bg-navy-800 hover:bg-navy-700 text-sky-300 border border-sky-400/25 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium transition flex items-center gap-1.5">
+            <i class="fa-solid fa-database"></i>
+            <span class="hidden sm:inline">Auto Setup DB</span>
+          </button>
+          <button onclick="openUnitModal()"
+            class="bg-sky-500 hover:bg-sky-400 text-navy-950 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold shadow-md shadow-sky-500/20 transition flex items-center gap-1.5">
+            <i class="fa-solid fa-plus"></i>
+            <span>Tambah Unit</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Konten Utama -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- KPI Cards -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="navy-card rounded-2xl p-5 border-l-4 border-l-sky-400">
+        <div class="flex justify-between items-center">
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-wider text-sky-200/70">Total Unit</p>
+            <h3 id="statTotal" class="text-2xl font-bold text-white mt-1">0</h3>
+          </div>
+          <div class="w-11 h-11 rounded-xl bg-sky-500/15 border border-sky-400/25 text-sky-300 flex items-center justify-center text-xl">
+            <i class="fa-solid fa-tractor"></i>
+          </div>
+        </div>
+      </div>
+
+      <div class="navy-card rounded-2xl p-5 border-l-4 border-l-emerald-400">
+        <div class="flex justify-between items-center">
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-wider text-sky-200/70">Tercapai (Close)</p>
+            <h3 id="statClose" class="text-2xl font-bold text-emerald-400 mt-1">0</h3>
+          </div>
+          <div class="w-11 h-11 rounded-xl bg-emerald-500/15 border border-emerald-400/25 text-emerald-300 flex items-center justify-center text-xl">
+            <i class="fa-solid fa-circle-check"></i>
+          </div>
+        </div>
+      </div>
+
+      <div class="navy-card rounded-2xl p-5 border-l-4 border-l-amber-400">
+        <div class="flex justify-between items-center">
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-wider text-sky-200/70">Belum Tercapai (Open)</p>
+            <h3 id="statOpen" class="text-2xl font-bold text-amber-300 mt-1">0</h3>
+          </div>
+          <div class="w-11 h-11 rounded-xl bg-amber-500/15 border border-amber-400/25 text-amber-300 flex items-center justify-center text-xl">
+            <i class="fa-solid fa-clock-rotate-left"></i>
+          </div>
+        </div>
+      </div>
+
+      <div class="navy-card rounded-2xl p-5 border-l-4 border-l-rose-400">
+        <div class="flex justify-between items-center">
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-wider text-sky-200/70">Expired ≤ 45 Hari (Unit Lama)</p>
+            <h3 id="statExpired" class="text-2xl font-bold text-rose-400 mt-1">0</h3>
+          </div>
+          <div class="w-11 h-11 rounded-xl bg-rose-500/15 border border-rose-400/25 text-rose-300 flex items-center justify-center text-xl">
+            <i class="fa-solid fa-triangle-exclamation"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Diagram Cluster Column & Line Chart -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div class="navy-card rounded-2xl p-5">
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <h3 class="font-bold text-white">Status Commissioning per Jenis Unit</h3>
+            <p class="text-xs text-slate-400">Perbandingan Tercapai (Close) vs Belum Tercapai (Open)</p>
+          </div>
+          <span class="text-xs bg-sky-500/15 text-sky-300 border border-sky-400/25 px-2.5 py-1 rounded-full font-medium">Cluster Column</span>
+        </div>
+        <div class="h-64">
+          <canvas id="clusterColumnChart"></canvas>
+        </div>
+      </div>
+
+      <div class="navy-card rounded-2xl p-5">
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <h3 class="font-bold text-white">Tren Commissioning Bulanan</h3>
+            <p class="text-xs text-slate-400">Grafik perkembangan unit terjadwal & selesai per bulan</p>
+          </div>
+          <span class="text-xs bg-indigo-500/15 text-indigo-300 border border-indigo-400/25 px-2.5 py-1 rounded-full font-medium">Line Chart</span>
+        </div>
+        <div class="h-64">
+          <canvas id="trendLineChart"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- Filter & Unduh Laporan Bulanan -->
+    <div class="navy-card rounded-2xl p-5">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div class="flex flex-wrap items-center gap-3">
+          <div class="relative">
+            <i class="fa-solid fa-search absolute left-3 top-3 text-sky-300/60 text-sm"></i>
+            <input type="text" id="searchInput" onkeyup="renderTable()" placeholder="Cari No Lambung / Area..."
+              class="navy-input pl-9 pr-4 py-2 rounded-xl text-sm">
+          </div>
+          <select id="filterJenis" onchange="renderTable()" class="navy-input rounded-xl px-3 py-2 text-sm">
+            <option value="">Semua Jenis Unit</option>
+            <option value="Excavator">Excavator</option>
+            <option value="Bulldozer">Bulldozer</option>
+            <option value="Compac">Compac</option>
+            <option value="Dumptruck">Dumptruck</option>
+          </select>
+          <select id="filterA2B" onchange="renderTable()" class="navy-input rounded-xl px-3 py-2 text-sm">
+            <option value="">Semua Status A2B</option>
+            <option value="Unit Baru">Unit Baru</option>
+            <option value="Unit Lama">Unit Lama</option>
+          </select>
+          <select id="filterStatus" onchange="renderTable()" class="navy-input rounded-xl px-3 py-2 text-sm">
+            <option value="">Semua Status</option>
+            <option value="Close">Close (Tercapai)</option>
+            <option value="Open">Open (Belum Tercapai)</option>
+          </select>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 bg-navy-950/70 p-2 rounded-xl border border-sky-400/15">
+          <span class="text-xs font-semibold text-sky-200/80 px-1">Laporan Bulanan:</span>
+          <input type="month" id="reportMonth" class="navy-input rounded-lg px-2.5 py-1.5 text-xs">
+          <button onclick="exportMonthlyReport('pdf')" class="bg-rose-600 hover:bg-rose-500 text-white px-3 py-1.5 rounded-lg text-xs font-medium transition flex items-center gap-1">
+            <i class="fa-solid fa-file-pdf"></i> PDF
+          </button>
+          <button onclick="exportMonthlyReport('png')" class="bg-sky-600 hover:bg-sky-500 text-white px-3 py-1.5 rounded-lg text-xs font-medium transition flex items-center gap-1">
+            <i class="fa-solid fa-image"></i> PNG
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tabel Monitoring Unit -->
+    <div class="navy-card rounded-2xl overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="bg-navy-900 border-b border-sky-400/20 text-sky-200 text-xs uppercase tracking-wider">
+              <th class="p-3.5 whitespace-nowrap">No. Lambung</th>
+              <th class="p-3.5 whitespace-nowrap">Jenis & Kelas</th>
+              <th class="p-3.5 whitespace-nowrap">Area & Pekerjaan</th>
+              <th class="p-3.5 whitespace-nowrap">Status A2B & Expired</th>
+              <th class="p-3.5 whitespace-nowrap">Jadwal & Pendaftaran</th>
+              <th class="p-3.5 whitespace-nowrap">Dokumen & Foto</th>
+              <th class="p-3.5 whitespace-nowrap">Temuan</th>
+              <th class="p-3.5 whitespace-nowrap">Status Akhir</th>
+              <th class="p-3.5 text-center whitespace-nowrap">Aksi & Unduh</th>
+            </tr>
+          </thead>
+          <tbody id="unitTableBody" class="divide-y divide-sky-400/10 text-sm">
+            <tr>
+              <td colspan="9" class="p-8 text-center text-slate-400">
+                <i class="fa-solid fa-spinner fa-spin text-2xl mb-2 text-sky-400"></i>
+                <p>Menyinkronkan data dari Google Sheets...</p>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <!-- Modal Form Tambah / Edit Unit -->
+  <div id="unitModal" class="fixed inset-0 bg-black/75 backdrop-blur-sm hidden z-40 overflow-y-auto">
+    <div class="min-h-screen px-4 py-8 flex items-center justify-center">
+      <div class="bg-navy-900 border border-sky-400/20 rounded-2xl shadow-2xl w-full max-w-4xl overflow-hidden text-slate-100">
+        <div class="bg-navy-950 border-b border-sky-400/15 px-6 py-4 flex justify-between items-center">
+          <h3 id="modalTitle" class="font-bold text-lg text-white">Tambah Data Commissioning Unit</h3>
+          <button onclick="closeUnitModal()" class="text-slate-400 hover:text-white text-2xl leading-none">&times;</button>
+        </div>
+
+        <form id="unitForm" onsubmit="submitUnitForm(event)" class="p-6 space-y-6 max-h-[82vh] overflow-y-auto">
+          <input type="hidden" id="editUnitId">
+
+          <!-- 1. Identitas Unit -->
+          <div>
+            <h4 class="text-xs font-bold uppercase tracking-wider text-sky-400 border-b border-sky-400/15 pb-1 mb-3">1. Identitas, Status A2B & Area Operasional Unit</h4>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div>
+                <label class="block text-xs font-semibold text-slate-300 mb-1">No. Lambung Unit *</label>
+                <input type="text" id="noLambung" required placeholder="Contoh: EX-012" class="navy-input w-full rounded-lg px-3 py-2 text-sm">
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-300 mb-1">Jenis Unit *</label>
+                <select id="jenisUnit" required class="navy-input w-full rounded-lg px-3 py-2 text-sm">
+                  <option value="Excavator">Excavator</option>
+                  <option value="Bulldozer">Bulldozer</option>
+                  <option value="Compac">Compac</option>
+                  <option value="Dumptruck">Dumptruck</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-300 mb-1">Kelas Unit *</label>
+                <select id="kelasUnit" required class="navy-input w-full rounded-lg px-3 py-2 text-sm">
+                  <option value="SK 330">SK 330</option>
+                  <option value="PC 210 LA">PC 210 LA</option>
+                  <option value="PC 200 LA">PC 200 LA</option>
+                  <option value="PC 200">PC 200</option>
+                  <option value="525D">525D</option>
+                  <option value="526D">526D</option>
+                  <option value="D85 ESS">D85 ESS</option>
+                  <option value="SY 365 Pro">SY 365 Pro</option>
+                  <option value="FM260JD">FM260JD</option>
+                  <option value="FM280JD">FM280JD</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-300 mb-1">Tipe Pekerjaan Unit *</label>
+                <input type="text" id="tipePekerjaan" required placeholder="Contoh: Loading OB / Grading" class="navy-input w-full rounded-lg px-3 py-2 text-sm">
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-300 mb-1">Area Kerja Unit *</label>
+                <input type="text" id="areaKerja" required placeholder="Contoh: Pit Utara Blok B" class="navy-input w-full rounded-lg px-3 py-2 text-sm">
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-300 mb-1">Status Unit A2B (Baru / Lama) *</label>
+                <select id="statusUnitA2B" onchange="toggleExpiredRequirement()" required class="navy-input w-full rounded-lg px-3 py-2 text-sm font-semibold">
+                  <option value="Unit Lama">Unit Lama (Wajib Tanggal Expired)</option>
+                  <option value="Unit Baru">Unit Baru (Tanpa Tanggal Expired)</option>
+                </select>
+              </div>
+              <div id="expiredFieldWrapper" class="md:col-span-3">
+                <label id="labelTglExpired" class="block text-xs font-semibold text-slate-300 mb-1">
+                  Tanggal Expired Unit * <span class="text-rose-400 font-normal">(Wajib diisi untuk Unit Lama • Notif Email H-45 Hr)</span>
+                </label>
+                <input type="date" id="tglExpired" required class="navy-input w-full md:w-1/3 rounded-lg px-3 py-2 text-sm">
+                <p id="hintUnitBaru" class="hidden text-xs text-emerald-300 mt-1.5">
+                  <i class="fa-solid fa-circle-info mr-1"></i>
+                  Pilihan <b>Unit Baru</b> aktif: Tanggal Expired tidak diperlukan dan otomatis dikosongkan.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <!-- 2. Kelengkapan Surat & Upload Multi-Foto (> 6 Foto) -->
+          <div>
+            <h4 class="text-xs font-bold uppercase tracking-wider text-sky-400 border-b border-sky-400/15 pb-1 mb-3">2. Kelengkapan Surat KTT & Upload Dokumentasi Multi-Foto</h4>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div>
+                <label class="block text-xs font-semibold text-slate-300 mb-1">Surat Pre-Commissioning KTT</label>
+                <select id="suratPreCommKTT" class="navy-input w-full rounded-lg px-3 py-2 text-sm">
+                  <option value="Open">Open</option>
+                  <option value="Close">Close</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-300 mb-1">Surat Radio KTT</label>
+                <select id="suratRadioKTT" class="navy-input w-full rounded-lg px-3 py-2 text-sm">
+                  <option value="Open">Open</option>
+                  <option value="Close">Close</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-300 mb-1">Historical Unit</label>
+                <select id="historicalUnit" class="navy-input w-full rounded-lg px-3 py-2 text-sm">
+                  <option value="Open">Open</option>
+                  <option value="Close">Close</option>
+                </select>
+              </div>
+
+              <!-- Bukti Commissioning Radio -->
+              <div class="bg-navy-950/75 p-3.5 rounded-xl border border-sky-400/15 space-y-2.5">
+                <div class="flex justify-between items-center gap-2">
+                  <label class="text-xs font-semibold text-slate-200">Bukti Commissioning Radio</label>
+                  <select id="statusCommRadio" class="navy-input rounded px-2 py-0.5 text-xs">
+                    <option value="Open">Open</option>
+                    <option value="Close">Close</option>
+                  </select>
+                </div>
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <button type="button" onclick="triggerPhotoPicker('radio')" class="bg-sky-600 hover:bg-sky-500 text-white text-xs px-2.5 py-1.5 rounded-lg font-medium flex items-center gap-1">
+                    <i class="fa-solid fa-plus"></i> Tambah Foto Radio
+                  </button>
+                  <span id="countFotoRadio" class="text-[11px] font-semibold text-sky-300">0 foto</span>
+                </div>
+                <input type="file" id="fileFotoRadio" accept="image/*" multiple class="hidden" onchange="handleFilesSelected('radio', this)">
+                <p class="text-[11px] text-slate-400">Bisa pilih banyak foto (> 6 foto) atau tambah bertahap.</p>
+                <div id="previewFotoRadio" class="grid grid-cols-3 gap-2 pt-1"></div>
+              </div>
+
+              <!-- Foto Dokumentasi Unit -->
+              <div class="bg-navy-950/75 p-3.5 rounded-xl border border-sky-400/15 md:col-span-2 space-y-2.5">
+                <div class="flex justify-between items-center gap-2">
+                  <label class="text-xs font-semibold text-slate-200">Foto Dokumentasi Unit</label>
+                  <select id="statusDokUnit" class="navy-input rounded px-2 py-0.5 text-xs">
+                    <option value="Open">Open</option>
+                    <option value="Close">Close</option>
+                  </select>
+                </div>
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <button type="button" onclick="triggerPhotoPicker('unit')" class="bg-indigo-600 hover:bg-indigo-500 text-white text-xs px-2.5 py-1.5 rounded-lg font-medium flex items-center gap-1">
+                    <i class="fa-solid fa-plus"></i> Tambah Foto Dokumentasi Unit
+                  </button>
+                  <span id="countFotoUnit" class="text-[11px] font-semibold text-indigo-300">0 foto</span>
+                </div>
+                <input type="file" id="fileFotoUnit" accept="image/*" multiple class="hidden" onchange="handleFilesSelected('unit', this)">
+                <p class="text-[11px] text-slate-400">Mendukung upload lebih dari 6 foto sekaligus atau klik "+ Tambah Foto Dokumentasi Unit" berkali-kali.</p>
+                <div id="previewFotoUnit" class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-2 pt-1"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 3. Jadwal & Status Commissioning -->
+          <div>
+            <h4 class="text-xs font-bold uppercase tracking-wider text-sky-400 border-b border-sky-400/15 pb-1 mb-3">3. Jadwal & Status Commissioning</h4>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div>
+                <label class="block text-xs font-semibold text-slate-300 mb-1">Tanggal Pre-Commissioning</label>
+                <input type="date" id="tglPreComm" class="navy-input w-full rounded-lg px-3 py-2 text-sm">
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-300 mb-1">Tanggal Commissioning</label>
+                <input type="date" id="tglComm" class="navy-input w-full rounded-lg px-3 py-2 text-sm">
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-300 mb-1">Jadwal Commissioning (Notif HP)</label>
+                <input type="date" id="jadwalComm" class="navy-input w-full rounded-lg px-3 py-2 text-sm">
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-300 mb-1">Status Pendaftaran</label>
+                <select id="statusPendaftaran" class="navy-input w-full rounded-lg px-3 py-2 text-sm">
+                  <option value="Belum Didaftarkan">Belum Didaftarkan</option>
+                  <option value="Sudah Didaftarkan">Sudah Didaftarkan</option>
+                </select>
+              </div>
+              <div class="md:col-span-2">
+                <label class="block text-xs font-semibold text-slate-300 mb-1">Status Akhir Commissioning</label>
+                <select id="statusCommissioning" class="navy-input w-full rounded-lg px-3 py-2 text-sm font-semibold">
+                  <option value="Open">Open (Belum Tercapai)</option>
+                  <option value="Close">Close (Commissioning Selesai / Tercapai)</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- 4. Temuan Pre-Commissioning -->
+          <div class="bg-amber-950/30 p-4 rounded-xl border border-amber-400/25">
+            <div class="flex justify-between items-center mb-2">
+              <h4 class="text-xs font-bold uppercase text-amber-300">4. Temuan Pre-Commissioning</h4>
+              <button type="button" onclick="addTemuanRow('preCommContainer')" class="bg-amber-600 hover:bg-amber-500 text-white text-xs px-2.5 py-1 rounded-lg">
+                + Tambah Temuan
+              </button>
+            </div>
+            <div id="preCommContainer" class="space-y-2"></div>
+          </div>
+
+          <!-- 5. Temuan Commissioning -->
+          <div class="bg-sky-950/40 p-4 rounded-xl border border-sky-400/25">
+            <div class="flex justify-between items-center mb-2">
+              <h4 class="text-xs font-bold uppercase text-sky-300">5. Temuan Commissioning</h4>
+              <button type="button" onclick="addTemuanRow('commContainer')" class="bg-sky-600 hover:bg-sky-500 text-white text-xs px-2.5 py-1 rounded-lg">
+                + Tambah Temuan
+              </button>
+            </div>
+            <div id="commContainer" class="space-y-2"></div>
+          </div>
+
+          <div class="flex justify-end gap-3 pt-4 border-t border-sky-400/15">
+            <button type="button" onclick="closeUnitModal()" class="px-4 py-2 rounded-xl border border-slate-600 text-slate-300 text-sm font-medium hover:bg-navy-800">Batal</button>
+            <button type="submit" id="btnSaveUnit" class="px-6 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-navy-950 text-sm font-bold shadow-lg shadow-sky-500/20">
+              Simpan & Sinkronkan ke Drive
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Area Tersembunyi untuk Render Laporan PDF/PNG -->
+  <div id="reportRenderArea" style="position: fixed; left: -9999px; top: 0; width: 900px; background: white; padding: 32px; color: #0f172a;"></div>
+
+  <script>
+    let allUnitsData = [];
+    let clusterChartInstance = null;
+    let lineChartInstance = null;
+    let photoState = {
+      radio: { existing: [], pending: [] },
+      unit: { existing: [], pending: [] }
+    };
+
+    window.addEventListener('DOMContentLoaded', () => {
+      const now = new Date();
+      document.getElementById('reportMonth').value = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+      toggleExpiredRequirement();
+      loadDataFromServer();
+    });
+
+    function toggleExpiredRequirement() {
+      const statusA2B = document.getElementById('statusUnitA2B').value;
+      const tglInput = document.getElementById('tglExpired');
+      const hintBaru = document.getElementById('hintUnitBaru');
+      const labelExp = document.getElementById('labelTglExpired');
+
+      if (statusA2B === 'Unit Baru') {
+        tglInput.required = false;
+        tglInput.disabled = true;
+        tglInput.value = '';
+        hintBaru.classList.remove('hidden');
+        labelExp.innerHTML = 'Tanggal Expired Unit <span class="text-slate-400 font-normal">(Tidak diperlukan untuk Unit Baru)</span>';
+      } else {
+        tglInput.required = true;
+        tglInput.disabled = false;
+        hintBaru.classList.add('hidden');
+        labelExp.innerHTML = 'Tanggal Expired Unit * <span class="text-rose-400 font-normal">(Wajib diisi untuk Unit Lama • Notif Email H-45 Hr)</span>';
+      }
+    }
+
+    function loadDataFromServer() {
+      google.script.run
+        .withSuccessHandler(data => {
+          allUnitsData = data || [];
+          updateKPIAndCharts();
+          renderTable();
+        })
+        .withFailureHandler(err => {
+          document.getElementById('unitTableBody').innerHTML = `
+            <tr><td colspan="9" class="p-6 text-center text-rose-400">
+              Gagal memuat data: ${escapeHtml(err.message)}. Silakan klik tombol <b>Auto Setup DB</b> di pojok kanan atas.
+            </td></tr>`;
+        })
+        .getAllData();
+    }
+
+    function runSetupDatabase() {
+      if (!confirm("Jalankan inisialisasi otomatis Google Sheets, Folder Drive, dan Trigger Email H-45 Hari?")) return;
+      google.script.run
+        .withSuccessHandler(res => {
+          alert(res.message);
+          loadDataFromServer();
+        })
+        .withFailureHandler(err => alert("Error Setup: " + err.message))
+        .setupDatabase();
+    }
+
+    function updateKPIAndCharts() {
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+
+      let total = allUnitsData.length;
+      let closeCount = 0;
+      let openCount = 0;
+      let expWarningCount = 0;
+
+      const jenisList = ["Excavator", "Bulldozer", "Compac", "Dumptruck"];
+      const closeByJenis = { Excavator: 0, Bulldozer: 0, Compac: 0, Dumptruck:0 };
+      const openByJenis = { Excavator: 0, Bulldozer: 0, Compac: 0, Dumptruck:0 };
+      const monthMap = {};
+
+      allUnitsData.forEach(u => {
+        if (u.statusCommissioning === "Close") {
+          closeCount++;
+          if (closeByJenis[u.jenisUnit] !== undefined) closeByJenis[u.jenisUnit]++;
+        } else {
+          openCount++;
+          if (openByJenis[u.jenisUnit] !== undefined) openByJenis[u.jenisUnit]++;
+        }
+
+        if (u.statusUnitA2B !== "Unit Baru" && u.tglExpired) {
+          const exp = new Date(u.tglExpired);
+          const diffDays = Math.ceil((exp - today) / (1000 * 60 * 60 * 24));
+          if (diffDays <= 45) expWarningCount++;
+        }
+
+        const refDate = u.tglComm || u.jadwalComm || u.tglPreComm;
+        if (refDate && refDate.length >= 7) {
+          const ym = refDate.substring(0, 7);
+          if (!monthMap[ym]) monthMap[ym] = { close: 0, total: 0 };
+          monthMap[ym].total++;
+          if (u.statusCommissioning === "Close") monthMap[ym].close++;
+        }
+      });
+
+      document.getElementById('statTotal').textContent = total;
+      document.getElementById('statClose').textContent = closeCount;
+      document.getElementById('statOpen').textContent = openCount;
+      document.getElementById('statExpired').textContent = expWarningCount;
+
+      const chartGridColor = 'rgba(148, 163, 184, 0.14)';
+      const chartTickColor = '#cbd5e1';
+
+      const ctxCol = document.getElementById('clusterColumnChart').getContext('2d');
+      if (clusterChartInstance) clusterChartInstance.destroy();
+      clusterChartInstance = new Chart(ctxCol, {
+        type: 'bar',
+        data: {
+          labels: jenisList,
+          datasets: [
+            {
+              label: 'Tercapai (Close)',
+              data: jenisList.map(j => closeByJenis[j]),
+              backgroundColor: '#10b981',
+              borderRadius: 6
+            },
+            {
+              label: 'Belum Tercapai (Open)',
+              data: jenisList.map(j => openByJenis[j]),
+              backgroundColor: '#f59e0b',
+              borderRadius: 6
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { labels: { color: chartTickColor } } },
+          scales: {
+            x: { ticks: { color: chartTickColor }, grid: { color: chartGridColor } },
+            y: { beginAtZero: true, ticks: { stepSize: 1, color: chartTickColor }, grid: { color: chartGridColor } }
+          }
+        }
+      });
+
+      const sortedMonths = Object.keys(monthMap).sort();
+      const ctxLine = document.getElementById('trendLineChart').getContext('2d');
+      if (lineChartInstance) lineChartInstance.destroy();
+      lineChartInstance = new Chart(ctxLine, {
+        type: 'line',
+        data: {
+          labels: sortedMonths.length ? sortedMonths : ['Belum Ada Data'],
+          datasets: [
+            {
+              label: 'Total Unit Dijadwalkan',
+              data: sortedMonths.length ? sortedMonths.map(m => monthMap[m].total) : [0],
+              borderColor: '#38bdf8',
+              backgroundColor: 'rgba(56, 189, 248, 0.15)',
+              tension: 0.3,
+              fill: true
+            },
+            {
+              label: 'Unit Tercapai (Close)',
+              data: sortedMonths.length ? sortedMonths.map(m => monthMap[m].close) : [0],
+              borderColor: '#34d399',
+              backgroundColor: 'rgba(52, 211, 153, 0.15)',
+              tension: 0.3,
+              fill: true
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { labels: { color: chartTickColor } } },
+          scales: {
+            x: { ticks: { color: chartTickColor }, grid: { color: chartGridColor } },
+            y: { beginAtZero: true, ticks: { stepSize: 1, color: chartTickColor }, grid: { color: chartGridColor } }
+          }
+        }
+      });
+    }
+
+    function renderTable() {
+      const tbody = document.getElementById('unitTableBody');
+      const search = document.getElementById('searchInput').value.toLowerCase();
+      const fJenis = document.getElementById('filterJenis').value;
+      const fA2B = document.getElementById('filterA2B').value;
+      const fStatus = document.getElementById('filterStatus').value;
+
+      const filtered = allUnitsData.filter(u => {
+        const matchSearch = (u.noLambung || '').toLowerCase().includes(search) || (u.areaKerja || '').toLowerCase().includes(search);
+        const matchJenis = !fJenis || u.jenisUnit === fJenis;
+        const matchA2B = !fA2B || (u.statusUnitA2B || 'Unit Lama') === fA2B;
+        const matchStatus = !fStatus || u.statusCommissioning === fStatus;
+        return matchSearch && matchJenis && matchA2B && matchStatus;
+      });
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="9" class="p-8 text-center text-slate-400">Belum ada data unit yang sesuai filter. Klik tombol <b>+ Tambah Unit</b> untuk mulai menginput.</td></tr>`;
+        return;
+      }
+
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+
+      tbody.innerHTML = filtered.map(u => {
+        const isUnitBaru = u.statusUnitA2B === 'Unit Baru';
+        let expBadge = `<span class="text-xs text-emerald-300 font-medium whitespace-nowrap">Unit Baru (N/A)</span>`;
+
+        if (!isUnitBaru && u.tglExpired) {
+          const exp = new Date(u.tglExpired);
+          const diffDays = Math.ceil((exp - today) / (1000 * 60 * 60 * 24));
+          if (diffDays < 0) {
+            expBadge = `<span class="inline-block whitespace-nowrap text-xs bg-rose-500/20 text-rose-300 border border-rose-500/40 px-2 py-0.5 rounded-md font-semibold mt-1">Expired (${Math.abs(diffDays)} hr lalu)</span>`;
+          } else if (diffDays <= 45) {
+            expBadge = `<span class="inline-block whitespace-nowrap text-xs bg-amber-500/20 text-amber-300 border border-amber-500/40 px-2 py-0.5 rounded-md font-semibold mt-1">H-${diffDays} Hari (${u.tglExpired})</span>`;
+          } else {
+            expBadge = `<span class="inline-block whitespace-nowrap text-xs text-slate-300 mt-1">Exp: ${u.tglExpired}</span>`;
+          }
+        }
+
+        const totalFotoRadio = (u.fotosRadio || []).length;
+        const totalFotoUnit = (u.fotosUnit || []).length;
+        const openPre = (u.temuanPreComm || []).filter(t => t.status !== 'Close').length;
+        const openComm = (u.temuanComm || []).filter(t => t.status !== 'Close').length;
+
+        const isClose = u.statusCommissioning === 'Close';
+        const statusBadge = isClose
+          ? `<span class="inline-flex items-center gap-1.5 whitespace-nowrap bg-emerald-500/20 text-emerald-300 border border-emerald-400/35 px-3 py-1 rounded-full text-xs font-semibold">
+               <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>Close (Tercapai)
+             </span>`
+          : `<span class="inline-flex items-center gap-1.5 whitespace-nowrap bg-amber-500/20 text-amber-300 border border-amber-400/35 px-3 py-1 rounded-full text-xs font-semibold">
+               <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>Open (Belum Tercapai)
+             </span>`;
+
+        return `
+          <tr class="hover:bg-navy-800/40 transition">
+            <td class="p-3.5 font-bold text-white whitespace-nowrap">${escapeHtml(u.noLambung)}</td>
+            <td class="p-3.5 whitespace-nowrap">
+              <div class="font-medium text-sky-300">${escapeHtml(u.jenisUnit)}</div>
+              <div class="text-xs text-slate-400">${escapeHtml(u.kelasUnit)}</div>
+            </td>
+            <td class="p-3.5">
+              <div class="text-slate-200">${escapeHtml(u.areaKerja)}</div>
+              <div class="text-xs text-slate-400">${escapeHtml(u.tipePekerjaan)}</div>
+            </td>
+            <td class="p-3.5 whitespace-nowrap">
+              <span class="text-xs font-semibold ${isUnitBaru ? 'text-sky-300' : 'text-slate-200'}">${escapeHtml(u.statusUnitA2B || 'Unit Lama')}</span>
+              ${expBadge}
+            </td>
+            <td class="p-3.5 text-xs space-y-1 whitespace-nowrap">
+              <div><span class="text-slate-400">Jadwal:</span> <span class="text-slate-200">${u.jadwalComm || '-'}</span></div>
+              <div><span class="text-slate-400">Comm:</span> <span class="text-slate-200">${u.tglComm || '-'}</span></div>
+              <span class="inline-block px-2 py-0.5 rounded bg-navy-950 border border-sky-400/20 text-[11px] text-sky-200">${escapeHtml(u.statusPendaftaran || '-')}</span>
+            </td>
+            <td class="p-3.5 text-xs space-y-1 whitespace-nowrap">
+              <div>Radio: <b class="text-sky-300">${totalFotoRadio} foto</b> (${escapeHtml(u.statusCommRadio)})</div>
+              <div>Unit: <b class="text-indigo-300">${totalFotoUnit} foto</b> (${escapeHtml(u.statusDokUnit)})</div>
+              <div class="text-[11px] text-slate-400">KTT Pre: ${escapeHtml(u.suratPreCommKTT)} • Radio: ${escapeHtml(u.suratRadioKTT)}</div>
+            </td>
+            <td class="p-3.5 text-xs space-y-1 whitespace-nowrap">
+              <div>Pre-Comm: <span class="${openPre > 0 ? 'text-amber-300 font-bold' : 'text-emerald-300'}">${openPre} Open</span> / ${(u.temuanPreComm || []).length}</div>
+              <div>Comm: <span class="${openComm > 0 ? 'text-amber-300 font-bold' : 'text-emerald-300'}">${openComm} Open</span> / ${(u.temuanComm || []).length}</div>
+            </td>
+            <td class="p-3.5 whitespace-nowrap">${statusBadge}</td>
+            <td class="p-3.5 text-center whitespace-nowrap">
+              <div class="inline-flex items-center justify-center gap-1.5">
+                <button onclick="openUnitModal('${u.idUnit}')" title="Edit Unit"
+                  class="p-2 rounded-lg bg-sky-500/15 hover:bg-sky-500/30 text-sky-300 border border-sky-400/25 transition">
+                  <i class="fa-solid fa-pen-to-square"></i>
+                </button>
+                <button onclick="exportSingleUnit('${u.idUnit}', 'pdf')" title="Unduh Laporan Unit (PDF)"
+                  class="p-2 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-400/25 transition">
+                  <i class="fa-solid fa-file-pdf"></i>
+                </button>
+                <button onclick="exportSingleUnit('${u.idUnit}', 'png')" title="Unduh Laporan Unit (PNG)"
+                  class="p-2 rounded-lg bg-indigo-500/15 hover:bg-indigo-500/30 text-indigo-300 border border-indigo-400/25 transition">
+                  <i class="fa-solid fa-image"></i>
+                </button>
+                <button onclick="handleDeleteUnit('${u.idUnit}', '${escapeHtml(u.noLambung)}')" title="Hapus Unit"
+                  class="p-2 rounded-lg bg-rose-500/15 hover:bg-rose-500/30 text-rose-300 border border-rose-400/25 transition">
+                  <i class="fa-solid fa-trash"></i>
+                </button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // --- MODAL TAMBAH / EDIT UNIT ---
+    function openUnitModal(unitId = null) {
+      document.getElementById('unitForm').reset();
+      document.getElementById('editUnitId').value = unitId || '';
+      document.getElementById('preCommContainer').innerHTML = '';
+      document.getElementById('commContainer').innerHTML = '';
+      photoState = {
+        radio: { existing: [], pending: [] },
+        unit: { existing: [], pending: [] }
+      };
+
+      if (unitId) {
+        const u = allUnitsData.find(item => item.idUnit === unitId);
+        if (!u) return;
+        document.getElementById('modalTitle').textContent = `Edit Data Commissioning: ${u.noLambung}`;
+        document.getElementById('noLambung').value = u.noLambung || '';
+        document.getElementById('jenisUnit').value = u.jenisUnit || 'Excavator';
+        document.getElementById('kelasUnit').value = u.kelasUnit || 'SK 330';
+        document.getElementById('tipePekerjaan').value = u.tipePekerjaan || '';
+        document.getElementById('areaKerja').value = u.areaKerja || '';
+        document.getElementById('statusUnitA2B').value = u.statusUnitA2B || 'Unit Lama';
+        toggleExpiredRequirement();
+        if (u.statusUnitA2B !== 'Unit Baru') {
+          document.getElementById('tglExpired').value = u.tglExpired || '';
+        }
+
+        document.getElementById('suratPreCommKTT').value = u.suratPreCommKTT || 'Open';
+        document.getElementById('suratRadioKTT').value = u.suratRadioKTT || 'Open';
+        document.getElementById('historicalUnit').value = u.historicalUnit || 'Open';
+        document.getElementById('statusCommRadio').value = u.statusCommRadio || 'Open';
+        document.getElementById('statusDokUnit').value = u.statusDokUnit || 'Open';
+
+        document.getElementById('tglPreComm').value = u.tglPreComm || '';
+        document.getElementById('tglComm').value = u.tglComm || '';
+        document.getElementById('jadwalComm').value = u.jadwalComm || '';
+        document.getElementById('statusPendaftaran').value = u.statusPendaftaran || 'Belum Didaftarkan';
+        document.getElementById('statusCommissioning').value = u.statusCommissioning || 'Open';
+
+        photoState.radio.existing = [...(u.fotosRadio || [])];
+        photoState.unit.existing = [...(u.fotosUnit || [])];
+
+        (u.temuanPreComm || []).forEach(t => addTemuanRow('preCommContainer', t.nama, t.status));
+        (u.temuanComm || []).forEach(t => addTemuanRow('commContainer', t.nama, t.status));
+      } else {
+        document.getElementById('modalTitle').textContent = 'Tambah Data Commissioning Unit';
+        document.getElementById('statusUnitA2B').value = 'Unit Lama';
+        toggleExpiredRequirement();
+      }
+
+      renderPhotoPreviews('radio');
+      renderPhotoPreviews('unit');
+      document.getElementById('unitModal').classList.remove('hidden');
+    }
+
+    function closeUnitModal() {
+      document.getElementById('unitModal').classList.add('hidden');
+    }
+
+    // --- MULTI-FOTO HANDLER (> 6 FOTO & TAMBAH BERTAHAP) ---
+    function triggerPhotoPicker(type) {
+      const inputId = type === 'radio' ? 'fileFotoRadio' : 'fileFotoUnit';
+      const el = document.getElementById(inputId);
+      el.value = '';
+      el.click();
+    }
+
+    function handleFilesSelected(type, inputEl) {
+      const files = Array.from(inputEl.files || []);
+      if (!files.length) return;
+
+      files.forEach(file => {
+        const reader = new FileReader();
+        reader.onload = e => {
+          photoState[type].pending.push({
+            name: file.name,
+            mimeType: file.type || 'image/jpeg',
+            data: e.target.result
+          });
+          renderPhotoPreviews(type);
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function removePhoto(type, source, idx) {
+      if (source === 'existing') {
+        photoState[type].existing.splice(idx, 1);
+      } else {
+        photoState[type].pending.splice(idx, 1);
+      }
+      renderPhotoPreviews(type);
+    }
+
+    function renderPhotoPreviews(type) {
+      const containerId = type === 'radio' ? 'previewFotoRadio' : 'previewFotoUnit';
+      const countId = type === 'radio' ? 'countFotoRadio' : 'countFotoUnit';
+      const container = document.getElementById(containerId);
+      const countEl = document.getElementById(countId);
+
+      const existing = photoState[type].existing;
+      const pending = photoState[type].pending;
+      countEl.textContent = `${existing.length + pending.length} foto`;
+
+      let html = '';
+      existing.forEach((url, idx) => {
+        html += `
+          <div class="relative group aspect-square rounded-lg overflow-hidden border border-sky-400/25 bg-navy-900">
+            <img src="${url}" class="w-full h-full object-cover" alt="Foto tersimpan">
+            <button type="button" onclick="removePhoto('${type}', 'existing', ${idx})"
+              class="absolute top-1 right-1 bg-rose-600/90 text-white w-5 h-5 rounded-full text-xs flex items-center justify-center opacity-90 hover:opacity-100">&times;</button>
+          </div>`;
+      });
+      pending.forEach((item, idx) => {
+        html += `
+          <div class="relative group aspect-square rounded-lg overflow-hidden border border-emerald-400/40 bg-navy-900">
+            <img src="${item.data}" class="w-full h-full object-cover" alt="Foto baru">
+            <span class="absolute bottom-0 inset-x-0 bg-emerald-600/85 text-[9px] text-white text-center py-0.5">Baru</span>
+            <button type="button" onclick="removePhoto('${type}', 'pending', ${idx})"
+              class="absolute top-1 right-1 bg-rose-600/90 text-white w-5 h-5 rounded-full text-xs flex items-center justify-center">&times;</button>
+          </div>`;
+      });
+      container.innerHTML = html;
+    }
+
+    // --- TEMUAN DINAMIS ---
+    function addTemuanRow(containerId, nama = '', status = 'Open') {
+      const container = document.getElementById(containerId);
+      const row = document.createElement('div');
+      row.className = 'flex items-center gap-2 temuan-row';
+      row.innerHTML = `
+        <input type="text" placeholder="Deskripsi temuan..." value="${escapeHtml(nama)}"
+          class="navy-input flex-1 rounded-lg px-3 py-1.5 text-xs temuan-nama">
+        <select class="navy-input rounded-lg px-2.5 py-1.5 text-xs temuan-status">
+          <option value="Open" ${status === 'Open' ? 'selected' : ''}>Open</option>
+          <option value="Close" ${status === 'Close' ? 'selected' : ''}>Close</option>
+        </select>
+        <button type="button" onclick="this.parentElement.remove()" class="text-rose-400 hover:text-rose-300 px-2 py-1 text-sm">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      `;
+      container.appendChild(row);
+    }
+
+    function collectTemuan(containerId) {
+      const rows = document.querySelectorAll(`#${containerId} .temuan-row`);
+      const list = [];
+      rows.forEach(r => {
+        const nama = r.querySelector('.temuan-nama').value.trim();
+        const status = r.querySelector('.temuan-status').value;
+        if (nama) list.push({ nama, status });
+      });
+      return list;
+    }
+
+    // --- SIMPAN & HAPUS DATA ---
+    function submitUnitForm(e) {
+      e.preventDefault();
+      const btn = document.getElementById('btnSaveUnit');
+      const originalText = btn.innerHTML;
+      btn.disabled = true;
+      btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1"></i> Mengunggah & Menyimpan...';
+
+      const payload = {
+        idUnit: document.getElementById('editUnitId').value || null,
+        noLambung: document.getElementById('noLambung').value.trim(),
+        jenisUnit: document.getElementById('jenisUnit').value,
+        kelasUnit: document.getElementById('kelasUnit').value,
+        tipePekerjaan: document.getElementById('tipePekerjaan').value.trim(),
+        areaKerja: document.getElementById('areaKerja').value.trim(),
+        statusUnitA2B: document.getElementById('statusUnitA2B').value,
+        tglExpired: document.getElementById('tglExpired').value,
+        suratPreCommKTT: document.getElementById('suratPreCommKTT').value,
+        suratRadioKTT: document.getElementById('suratRadioKTT').value,
+        historicalUnit: document.getElementById('historicalUnit').value,
+        statusCommRadio: document.getElementById('statusCommRadio').value,
+        statusDokUnit: document.getElementById('statusDokUnit').value,
+        existingFotosRadio: photoState.radio.existing,
+        filesRadio: photoState.radio.pending,
+        existingFotosUnit: photoState.unit.existing,
+        filesUnit: photoState.unit.pending,
+        tglPreComm: document.getElementById('tglPreComm').value,
+        tglComm: document.getElementById('tglComm').value,
+        jadwalComm: document.getElementById('jadwalComm').value,
+        statusPendaftaran: document.getElementById('statusPendaftaran').value,
+        statusCommissioning: document.getElementById('statusCommissioning').value,
+        temuanPreComm: collectTemuan('preCommContainer'),
+        temuanComm: collectTemuan('commContainer')
+      };
+
+      google.script.run
+        .withSuccessHandler(res => {
+          btn.disabled = false;
+          btn.innerHTML = originalText;
+          closeUnitModal();
+          loadDataFromServer();
+        })
+        .withFailureHandler(err => {
+          btn.disabled = false;
+          btn.innerHTML = originalText;
+          alert("Gagal menyimpan data: " + err.message);
+        })
+        .saveUnitData(payload);
+    }
+
+    function handleDeleteUnit(unitId, noLambung) {
+      if (!confirm(`Hapus permanen data unit ${noLambung} beserta seluruh temuannya?`)) return;
+      google.script.run
+        .withSuccessHandler(() => loadDataFromServer())
+        .withFailureHandler(err => alert("Gagal menghapus: " + err.message))
+        .deleteUnitData(unitId);
+    }
+
+    // --- EKSPOR LAPORAN BULANAN (PDF / PNG) ---
+    async function exportMonthlyReport(format) {
+      const monthVal = document.getElementById('reportMonth').value;
+      if (!monthVal) return alert("Pilih bulan laporan terlebih dahulu.");
+
+      const rows = allUnitsData.filter(u => {
+        const ref = u.tglComm || u.jadwalComm || u.tglPreComm || '';
+        return ref.startsWith(monthVal);
+      });
+
+      const area = document.getElementById('reportRenderArea');
+      area.innerHTML = `
+        <div style="border-bottom: 3px solid #0f2147; padding-bottom: 12px; margin-bottom: 20px;">
+          <h2 style="margin: 0; font-size: 20px; color: #0f2147;">LAPORAN BULANAN COMMISSIONING ALAT BERAT</h2>
+          <p style="margin: 4px 0 0; font-size: 13px; color: #475569;">Periode: <b>${monthVal}</b> • Total Unit Terdata: <b>${rows.length}</b></p>
+        </div>
+        <table style="width: 100%; border-collapse: collapse; font-size: 11px;">
+          <thead>
+            <tr style="background: #0f2147; color: #fff;">
+              <th style="padding: 8px; border: 1px solid #cbd5e1;">No. Lambung</th>
+              <th style="padding: 8px; border: 1px solid #cbd5e1;">Jenis / Kelas</th>
+              <th style="padding: 8px; border: 1px solid #cbd5e1;">Area Kerja</th>
+              <th style="padding: 8px; border: 1px solid #cbd5e1;">Status A2B</th>
+              <th style="padding: 8px; border: 1px solid #cbd5e1;">Tgl Comm</th>
+              <th style="padding: 8px; border: 1px solid #cbd5e1;">Status Akhir</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rows.length ? rows.map(r => {
+              const stLabel = r.statusCommissioning === 'Close' ? 'Close (Tercapai)' : 'Open (Belum Tercapai)';
+              return `
+                <tr>
+                  <td style="padding: 7px; border: 1px solid #cbd5e1; font-weight: bold;">${escapeHtml(r.noLambung)}</td>
+                  <td style="padding: 7px; border: 1px solid #cbd5e1;">${escapeHtml(r.jenisUnit)} (${escapeHtml(r.kelasUnit)})</td>
+                  <td style="padding: 7px; border: 1px solid #cbd5e1;">${escapeHtml(r.areaKerja)}</td>
+                  <td style="padding: 7px; border: 1px solid #cbd5e1;">${escapeHtml(r.statusUnitA2B)}</td>
+                  <td style="padding: 7px; border: 1px solid #cbd5e1;">${r.tglComm || r.jadwalComm || '-'}</td>
+                  <td style="padding: 7px; border: 1px solid #cbd5e1; font-weight: bold;">${escapeHtml(stLabel)}</td>
+                </tr>
+              `;
+            }).join('') : `<tr><td colspan="6" style="padding: 16px; text-align: center; border: 1px solid #cbd5e1;">Tidak ada data unit pada periode ${monthVal}.</td></tr>`}
+          </tbody>
+        </table>
+      `;
+
+      const canvas = await html2canvas(area, { scale: 2 });
+      const imgData = canvas.toDataURL('image/png');
+
+      if (format === 'png') {
+        const link = document.createElement('a');
+        link.download = `Laporan_Commissioning_${monthVal}.png`;
+        link.href = imgData;
+        link.click();
+      } else {
+        const { jsPDF } = window.jspdf;
+        const pdf = new jsPDF('p', 'mm', 'a4');
+        const pdfWidth = pdf.internal.pageSize.getWidth();
+        const pdfHeight = (canvas.height * pdfWidth) / canvas.width;
+        pdf.addImage(imgData, 'PNG', 0, 0, pdfWidth, pdfHeight);
+        pdf.save(`Laporan_Commissioning_${monthVal}.pdf`);
+      }
+    }
+
+    // --- EKSPOR SATUAN UNIT (PDF / PNG DENGAN TABEL TEMUAN) ---
+    async function exportSingleUnit(unitId, format = 'pdf') {
+      const u = allUnitsData.find(item => item.idUnit === unitId);
+      if (!u) return;
+
+      const statusText = u.statusCommissioning === 'Close'
+        ? 'Close (Tercapai)'
+        : 'Open (Belum Tercapai)';
+
+      const renderTemuanRows = (list) => {
+        if (!list || list.length === 0) {
+          return `
+            <tr>
+              <td colspan="3" style="padding: 8px; border: 1px solid #cbd5e1; text-align: center; color: #64748b; font-style: italic;">
+                Tidak ada temuan
+              </td>
+            </tr>
+          `;
+        }
+        return list.map((t, idx) => {
+          const isClosed = t.status === 'Close';
+          const badgeStyle = isClosed
+            ? 'background-color: #dcfce7; color: #166534; border: 1px solid #86efac;'
+            : 'background-color: #fef3c7; color: #92400e; border: 1px solid #fcd34d;';
+          return `
+            <tr>
+              <td style="padding: 6px 8px; border: 1px solid #cbd5e1; text-align: center; width: 45px;">${idx + 1}</td>
+              <td style="padding: 6px 8px; border: 1px solid #cbd5e1;">${escapeHtml(t.nama)}</td>
+              <td style="padding: 6px 8px; border: 1px solid #cbd5e1; text-align: center; width: 100px;">
+                <span style="display: inline-block; padding: 2px 10px; border-radius: 9999px; font-size: 10px; font-weight: bold; ${badgeStyle}">
+                  ${escapeHtml(t.status)}
+                </span>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      };
+
+      const preCommList = u.temuanPreComm || [];
+      const commList = u.temuanComm || [];
+
+      const area = document.getElementById('reportRenderArea');
+      area.innerHTML = `
+        <div style="border-bottom: 3px solid #0f2147; padding-bottom: 12px; margin-bottom: 16px;">
+          <h2 style="margin: 0; font-size: 18px; color: #0f2147;">BERITA ACARA & STATUS COMMISSIONING UNIT</h2>
+          <p style="margin: 4px 0 0; font-size: 12px; color: #475569;">
+            No. Lambung: <b>${escapeHtml(u.noLambung)}</b> • Status: <b>${escapeHtml(statusText)}</b>
+          </p>
+        </div>
+
+        <table style="width: 100%; border-collapse: collapse; font-size: 12px; margin-bottom: 18px;">
+          <tr><td style="padding: 6px 8px; border: 1px solid #cbd5e1; width: 35%; background-color: #f8fafc;"><b>Jenis / Kelas Unit</b></td><td style="padding: 6px 8px; border: 1px solid #cbd5e1;">${escapeHtml(u.jenisUnit)} - ${escapeHtml(u.kelasUnit)}</td></tr>
+          <tr><td style="padding: 6px 8px; border: 1px solid #cbd5e1; background-color: #f8fafc;"><b>Area & Tipe Pekerjaan</b></td><td style="padding: 6px 8px; border: 1px solid #cbd5e1;">${escapeHtml(u.areaKerja)} (${escapeHtml(u.tipePekerjaan)})</td></tr>
+          <tr><td style="padding: 6px 8px; border: 1px solid #cbd5e1; background-color: #f8fafc;"><b>Status Unit A2B</b></td><td style="padding: 6px 8px; border: 1px solid #cbd5e1;">${escapeHtml(u.statusUnitA2B)} ${u.tglExpired ? '(Exp: ' + u.tglExpired + ')' : ''}</td></tr>
+          <tr><td style="padding: 6px 8px; border: 1px solid #cbd5e1; background-color: #f8fafc;"><b>Tanggal Pre-Comm / Comm</b></td><td style="padding: 6px 8px; border: 1px solid #cbd5e1;">${u.tglPreComm || '-'} / ${u.tglComm || '-'}</td></tr>
+          <tr><td style="padding: 6px 8px; border: 1px solid #cbd5e1; background-color: #f8fafc;"><b>Kelengkapan Surat KTT</b></td><td style="padding: 6px 8px; border: 1px solid #cbd5e1;">Pre-Comm: ${escapeHtml(u.suratPreCommKTT)} • Radio: ${escapeHtml(u.suratRadioKTT)} • Historical: ${escapeHtml(u.historicalUnit)}</td></tr>
+        </table>
+
+        <h4 style="margin: 14px 0 6px; font-size: 13px; color: #0f2147;">Daftar Temuan Pre-Commissioning (${preCommList.length})</h4>
+        <table style="width: 100%; border-collapse: collapse; font-size: 11px; margin-bottom: 16px;">
+          <thead>
+            <tr style="background-color: #b45309; color: #ffffff;">
+              <th style="padding: 7px 8px; border: 1px solid #cbd5e1; text-align: center; width: 45px;">No</th>
+              <th style="padding: 7px 8px; border: 1px solid #cbd5e1; text-align: left;">Deskripsi Temuan Pre-Commissioning</th>
+              <th style="padding: 7px 8px; border: 1px solid #cbd5e1; text-align: center; width: 100px;">Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${renderTemuanRows(preCommList)}
+          </tbody>
+        </table>
+
+        <h4 style="margin: 14px 0 6px; font-size: 13px; color: #0f2147;">Daftar Temuan Commissioning (${commList.length})</h4>
+        <table style="width: 100%; border-collapse: collapse; font-size: 11px; margin-bottom: 12px;">
+          <thead>
+            <tr style="background-color: #0f2147; color: #ffffff;">
+              <th style="padding: 7px 8px; border: 1px solid #cbd5e1; text-align: center; width: 45px;">No</th>
+              <th style="padding: 7px 8px; border: 1px solid #cbd5e1; text-align: left;">Deskripsi Temuan Commissioning</th>
+              <th style="padding: 7px 8px; border: 1px solid #cbd5e1; text-align: center; width: 100px;">Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${renderTemuanRows(commList)}
+          </tbody>
+        </table>
+      `;
+
+      const canvas = await html2canvas(area, { scale: 2 });
+      const imgData = canvas.toDataURL('image/png');
+
+      if (format === 'png') {
+        const link = document.createElement('a');
+        link.download = `Commissioning_${u.noLambung}.png`;
+        link.href = imgData;
+        link.click();
+        return;
+      }
+
+      const { jsPDF } = window.jspdf;
+      const pdf = new jsPDF('p', 'mm', 'a4');
+      const pdfWidth = pdf.internal.pageSize.getWidth();
+      const pdfHeight = (canvas.height * pdfWidth) / canvas.width;
+      pdf.addImage(imgData, 'PNG', 0, 0, pdfWidth, pdfHeight);
+      pdf.save(`Commissioning_${u.noLambung}.pdf`);
+    }
+
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+  </script>
+</body>
+</html>

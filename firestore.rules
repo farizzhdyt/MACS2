@@ -1,0 +1,114 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isOpenClose(val) {
+      return val is string && (val == 'Open' || val == 'Close');
+    }
+
+    function isUriList(arr) {
+      return arr is list && arr.size() <= 30 && (arr.size() == 0 || (arr[0] is string && arr[0].size() <= 1000));
+    }
+
+    function isTemuanList(arr) {
+      return arr is list && arr.size() <= 50 && (
+        arr.size() == 0 || (
+          arr[0] is map &&
+          arr[0].keys().hasAll(['nama', 'status']) &&
+          arr[0].keys().hasOnly(['nama', 'status']) &&
+          arr[0].nama is string && arr[0].nama.size() >= 1 && arr[0].nama.size() <= 300 &&
+          isOpenClose(arr[0].status)
+        )
+      );
+    }
+
+    function isValidCommissioningUnit(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+        data.noLambung is string && data.noLambung.size() >= 1 && data.noLambung.size() <= 40 &&
+        data.jenisUnit is string && data.jenisUnit in ['Excavator', 'Bulldozer', 'Compac', 'Dumptruck'] &&
+        data.kelasUnit is string && data.kelasUnit.size() >= 1 && data.kelasUnit.size() <= 60 &&
+        data.tipePekerjaan is string && data.tipePekerjaan.size() >= 1 && data.tipePekerjaan.size() <= 120 &&
+        data.areaKerja is string && data.areaKerja.size() >= 1 && data.areaKerja.size() <= 120 &&
+        data.statusUnitA2B is string && data.statusUnitA2B in ['Unit Lama', 'Unit Baru'] &&
+        data.tglExpired is string && data.tglExpired.size() <= 20 &&
+        (data.statusUnitA2B == 'Unit Baru' ? data.tglExpired == '' : data.tglExpired.size() >= 8) &&
+        isOpenClose(data.suratPreCommKTT) &&
+        isOpenClose(data.suratRadioKTT) &&
+        isOpenClose(data.historicalUnit) &&
+        isOpenClose(data.statusCommRadio) &&
+        isOpenClose(data.statusDokUnit) &&
+        isUriList(data.fotosRadio) &&
+        isUriList(data.fotosUnit) &&
+        data.tglPreComm is string && data.tglPreComm.size() <= 20 &&
+        data.tglComm is string && data.tglComm.size() <= 20 &&
+        data.jadwalComm is string && data.jadwalComm.size() <= 20 &&
+        data.statusPendaftaran is string && data.statusPendaftaran in ['Belum Didaftarkan', 'Sudah Didaftarkan'] &&
+        isOpenClose(data.statusCommissioning) &&
+        isTemuanList(data.temuanPreComm) &&
+        isTemuanList(data.temuanComm);
+    }
+
+    match /users/{userId}/units/{unitId} {
+      allow get: if isSignedIn() && request.auth.uid == userId && isValidId(unitId);
+      allow list: if isSignedIn() && request.auth.uid == userId;
+
+      allow create: if isSignedIn() &&
+        request.auth.uid == userId &&
+        isValidId(unitId) &&
+        incoming().keys().hasAll([
+          'userId', 'noLambung', 'jenisUnit', 'kelasUnit', 'tipePekerjaan', 'areaKerja',
+          'statusUnitA2B', 'tglExpired', 'suratPreCommKTT', 'suratRadioKTT', 'historicalUnit',
+          'statusCommRadio', 'statusDokUnit', 'fotosRadio', 'fotosUnit', 'tglPreComm',
+          'tglComm', 'jadwalComm', 'statusPendaftaran', 'statusCommissioning',
+          'temuanPreComm', 'temuanComm', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'userId', 'noLambung', 'jenisUnit', 'kelasUnit', 'tipePekerjaan', 'areaKerja',
+          'statusUnitA2B', 'tglExpired', 'suratPreCommKTT', 'suratRadioKTT', 'historicalUnit',
+          'statusCommRadio', 'statusDokUnit', 'fotosRadio', 'fotosUnit', 'tglPreComm',
+          'tglComm', 'jadwalComm', 'statusPendaftaran', 'statusCommissioning',
+          'temuanPreComm', 'temuanComm', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+        incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+        isValidCommissioningUnit(incoming());
+
+      allow update: if isSignedIn() &&
+        request.auth.uid == userId &&
+        isValidId(unitId) &&
+        isValidCommissioningUnit(incoming()) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'noLambung', 'jenisUnit', 'kelasUnit', 'tipePekerjaan', 'areaKerja',
+          'statusUnitA2B', 'tglExpired', 'suratPreCommKTT', 'suratRadioKTT', 'historicalUnit',
+          'statusCommRadio', 'statusDokUnit', 'fotosRadio', 'fotosUnit', 'tglPreComm',
+          'tglComm', 'jadwalComm', 'statusPendaftaran', 'statusCommissioning',
+          'temuanPreComm', 'temuanComm', 'updatedAt'
+        ]);
+
+      allow delete: if isSignedIn() && request.auth.uid == userId && isValidId(unitId);
+    }
+  }
+}

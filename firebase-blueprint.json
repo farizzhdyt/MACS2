@@ -1,0 +1,84 @@
+{
+  "entities": {
+    "CommissioningUnit": {
+      "title": "CommissioningUnit",
+      "description": "Data unit alat berat beserta status dokumen KTT, jadwal commissioning, foto dokumentasi, dan daftar temuan.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Authenticated owner UID" },
+        "noLambung": { "type": "string", "description": "Nomor lambung unit, misal EX-012" },
+        "jenisUnit": {
+          "type": "string",
+          "enum": ["Excavator", "Bulldozer", "Compac", "Dumptruck"]
+        },
+        "kelasUnit": { "type": "string", "description": "Kelas unit seperti SK 330, PC 210 LA, D85 ESS" },
+        "tipePekerjaan": { "type": "string" },
+        "areaKerja": { "type": "string" },
+        "statusUnitA2B": {
+          "type": "string",
+          "enum": ["Unit Lama", "Unit Baru"]
+        },
+        "tglExpired": { "type": "string", "description": "Format YYYY-MM-DD atau kosong untuk Unit Baru" },
+        "suratPreCommKTT": { "type": "string", "enum": ["Open", "Close"] },
+        "suratRadioKTT": { "type": "string", "enum": ["Open", "Close"] },
+        "historicalUnit": { "type": "string", "enum": ["Open", "Close"] },
+        "statusCommRadio": { "type": "string", "enum": ["Open", "Close"] },
+        "statusDokUnit": { "type": "string", "enum": ["Open", "Close"] },
+        "fotosRadio": { "type": "array", "description": "Daftar URI foto bukti commissioning radio (maks 30)" },
+        "fotosUnit": { "type": "array", "description": "Daftar URI foto dokumentasi unit (maks 30)" },
+        "tglPreComm": { "type": "string" },
+        "tglComm": { "type": "string" },
+        "jadwalComm": { "type": "string" },
+        "statusPendaftaran": {
+          "type": "string",
+          "enum": ["Belum Didaftarkan", "Sudah Didaftarkan"]
+        },
+        "statusCommissioning": { "type": "string", "enum": ["Open", "Close"] },
+        "temuanPreComm": { "type": "array", "description": "Daftar temuan pre-commissioning (maks 50)" },
+        "temuanComm": { "type": "array", "description": "Daftar temuan commissioning (maks 50)" },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()"
+        }
+      },
+      "required": [
+        "userId",
+        "noLambung",
+        "jenisUnit",
+        "kelasUnit",
+        "tipePekerjaan",
+        "areaKerja",
+        "statusUnitA2B",
+        "tglExpired",
+        "suratPreCommKTT",
+        "suratRadioKTT",
+        "historicalUnit",
+        "statusCommRadio",
+        "statusDokUnit",
+        "fotosRadio",
+        "fotosUnit",
+        "tglPreComm",
+        "tglComm",
+        "jadwalComm",
+        "statusPendaftaran",
+        "statusCommissioning",
+        "temuanPreComm",
+        "temuanComm",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/units/{unitId}": {
+      "schema": { "$ref": "#/entities/CommissioningUnit" },
+      "description": "User-scoped collection of heavy equipment commissioning records"
+    }
+  }
+}
