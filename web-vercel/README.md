@@ -1,16 +1,22 @@
-# Monitoring Commissioning Under SIS — Versi Web & Komputer
+# Monitoring Commissioning Under SIS — Panduan Online Tanpa Vercel
 
-Aplikasi ini sekarang mendukung **Web Browser**, **Instalasi Aplikasi Komputer (Desktop PWA)**, dan **Hosting Online di Vercel**.
+Aplikasi web ini (`dist/`) sudah siap dihosting online di luar `vercel.app` dengan 3 pilihan gratis:
 
-## 1. Menjalankan Langsung di Komputer (Tanpa Upload ke Mana Pun)
-- **Cara Paling Cepat:** Unduh proyek (**Export ZIP**), ekstrak, lalu klik dua kali file `index.html` (atau `web-vercel/index.html`) di Windows Explorer / Finder. Aplikasi langsung terbuka di browser dan data tersimpan di komputer.
-- **Cara Local Server / PWA:** Jalankan `npm start` di folder proyek (butuh Node.js), lalu buka alamat yang muncul di Chrome/Edge.
-- **Memasang jadi Aplikasi Desktop:** Saat membuka lewat `npm start` atau dari URL `vercel.app` di Chrome/Edge, klik tombol **Install App** (atau ikon Install di address bar) agar aplikasi terpasang sebagai jendela aplikasi mandiri di komputer Anda dan tetap bisa dibuka offline.
+## Opsi 1: GitHub Pages (Otomatis dari AI Studio)
+1. Klik **Push to GitHub** di AI Studio.
+2. Buka repository GitHub Anda > **Settings** > **Pages**.
+3. Di bagian **Build and deployment > Source**, pilih **GitHub Actions**.
+4. Workflow otomatis akan mempublikasikan aplikasi ke `https://<username>.github.io/<nama-repo>/`.
 
-## 2. Deploy Online ke Vercel (`vercel.app`)
-1. **Push ke GitHub**, buka [vercel.com/new](https://vercel.com/new), pilih repository ini, lalu klik **Deploy**.
-2. Atau jalankan `npx vercel --prod` dari folder proyek di terminal komputer Anda.
+## Opsi 2: Netlify Drop (Paling Cepat, Tanpa Akun GitHub / CLI)
+1. Unduh proyek (**Export ZIP**) dari AI Studio lalu ekstrak.
+2. Buka [app.netlify.com/drop](https://app.netlify.com/drop) di browser.
+3. Tarik (drag & drop) folder `dist` ke halaman tersebut — URL online `https://....netlify.app` langsung aktif dalam hitungan detik.
 
-## 3. Backup Data & Sinkronisasi Google Sheets
-- Gunakan tombol **Backup** dan **Restore** di header untuk menyimpan/memulihkan seluruh data unit ke file `.json`.
-- Gunakan tombol **Endpoint Sheets** jika ingin menghubungkan ke Web App Google Apps Script (`doGet` / `doPost`).
+## Opsi 3: Firebase Hosting (Menggunakan Proyek Firebase Aplikasi Ini)
+Jalankan perintah berikut di terminal komputer Anda pada folder proyek:
+```bash
+npx firebase-tools login
+npx firebase-tools deploy --only hosting --project gen-lang-client-0899671487
+```
+Aplikasi akan langsung aktif di `https://gen-lang-client-0899671487.web.app`.

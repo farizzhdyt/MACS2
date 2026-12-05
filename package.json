@@ -4,7 +4,7 @@
   "private": true,
   "description": "Monitoring Commissioning Alat Berat Under SIS - Web & Desktop PWA",
   "scripts": {
-    "build": "mkdir -p dist && cp -f web-vercel/index.html web-vercel/manifest.webmanifest web-vercel/sw.js dist/",
-    "start": "npx serve web-vercel"
+    "build": "mkdir -p dist && cp -f web-vercel/index.html web-vercel/manifest.webmanifest web-vercel/sw.js dist/ && touch dist/.nojekyll && printf '/* /index.html 200\\n' > dist/_redirects",
+    "start": "npx serve dist"
   }
 }
