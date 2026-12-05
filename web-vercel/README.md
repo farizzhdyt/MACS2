@@ -1,22 +1,26 @@
 # Deploy ke Vercel (`vercel.app`)
 
-Proyek utama di workspace ini adalah **Aplikasi Android (Kotlin + Jetpack Compose)** yang menghasilkan file `.apk` / `.aab` (bukan situs web), sehingga tidak dapat dijalankan langsung oleh Vercel.
+Konfigurasi Vercel sudah disiapkan di **root proyek** (`/vercel.json` dan `/.vercelignore`) maupun di dalam folder **`web-vercel/`**, sehingga bisa langsung di-deploy tanpa pengaturan rumit.
 
-Agar aplikasi tetap bisa di-online-kan di **vercel.app**, folder **`web-vercel/`** sudah disiapkan lengkap dengan konfigurasi Vercel (`vercel.json`, `package.json`, dan `index.html`).
+## Cara Deploy ke `vercel.app`
 
-## Cara Deploy ke Vercel
-
-### Opsi 1: Lewat Vercel Dashboard (GitHub)
+### Opsi 1: Lewat Vercel Dashboard (GitHub) — Paling Mudah
 1. Push proyek ini ke repository GitHub Anda.
-2. Buka [vercel.com/new](https://vercel.com/new) dan pilih repository tersebut.
-3. Pada bagian **Root Directory**, klik **Edit** lalu pilih folder **`web-vercel`**.
-4. Biarkan **Framework Preset** sebagai `Other`, lalu klik **Deploy**.
+2. Buka [vercel.com/new](https://vercel.com/new) dan klik **Import** pada repository tersebut.
+3. Langsung klik **Deploy** (konfigurasi di `/vercel.json` otomatis mengarahkan ke folder `web-vercel`).
+   - *Opsional:* Jika ingin lebih spesifik, Anda juga bisa mengubah **Root Directory** menjadi `web-vercel`.
 
-### Opsi 2: Lewat Vercel CLI
-Jalankan perintah berikut dari root workspace:
-```bash
-npx vercel web-vercel --prod
-```
+### Opsi 2: Lewat Vercel CLI (Dari Terminal Komputer Anda)
+1. Masuk ke folder proyek di terminal komputer Anda.
+2. Jalankan salah satu perintah berikut:
+   ```bash
+   npx vercel --prod
+   ```
+   atau langsung ke folder `web-vercel`:
+   ```bash
+   npx vercel web-vercel --prod
+   ```
+3. Login ke akun Vercel saat diminta, lalu tunggu hingga URL `https://<nama-proyek>.vercel.app` muncul.
 
 ## Sinkronisasi ke Google Sheets (Opsional)
-Karena `google.script.run` hanya berjalan di domain `script.google.com`, versi web di Vercel menyimpan data secara otomatis di browser (`localStorage`), dan menyediakan tombol **Endpoint Sheets** di kanan atas jika Anda ingin menghubungkannya ke URL Web App Google Apps Script (`doGet` / `doPost`).
+Secara default, data tersimpan otomatis di browser (`localStorage`). Jika Anda sudah memiliki Web App Google Apps Script (`doGet` / `doPost`), klik tombol **Endpoint Sheets** di kanan atas aplikasi web untuk menghubungkannya.

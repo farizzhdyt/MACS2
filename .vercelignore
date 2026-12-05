@@ -1,0 +1,22 @@
+# Abaikan file proyek Android & build artifacts saat deploy ke Vercel
+app/
+gradle/
+.gradle/
+.build-outputs/
+.aistudio/
+build/
+public/
+*.apk
+*.aab
+*.jks
+*.keystore
+*.base64
+*.kts
+gradlew
+gradle.properties
+firebase.json
+firestore.rules
+firestore.test.js
+firebase-blueprint.json
+.env
+.env.*

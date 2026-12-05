@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Monitoring Commissioning Under SIS</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23145950'/%3E%3Cpath d='M16 40h32l-4-14H20l-4 14zm6-18h20v4H22v-4z' fill='%2384BE2A'/%3E%3C/svg%3E">
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
@@ -11,20 +12,22 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          colors: {
-            adago: {
-              deep: '#145950',
-              teal: '#1F7A6D',
-              mid: '#288D7F',
-              lime: '#84BE2A',
-              limeDark: '#5D9B16'
+    if (typeof tailwind !== 'undefined') {
+      tailwind.config = {
+        theme: {
+          extend: {
+            colors: {
+              adago: {
+                deep: '#145950',
+                teal: '#1F7A6D',
+                mid: '#288D7F',
+                lime: '#84BE2A',
+                limeDark: '#5D9B16'
+              }
             }
           }
         }
-      }
+      };
     }
   </script>
   <style>
@@ -376,6 +379,31 @@
     let clusterChartInstance = null;
     let lineChartInstance = null;
 
+    function safeGetStorage(key) {
+      try {
+        return localStorage.getItem(key);
+      } catch (_) {
+        return null;
+      }
+    }
+
+    function safeSetStorage(key, val) {
+      try {
+        if (val === null) localStorage.removeItem(key);
+        else localStorage.setItem(key, val);
+      } catch (_) {}
+    }
+
+    function readStoredUnits() {
+      try {
+        const raw = safeGetStorage(STORAGE_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (_) {
+        return [];
+      }
+    }
+
     window.addEventListener('DOMContentLoaded', () => {
       const now = new Date();
       document.getElementById('reportMonth').value = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
@@ -383,7 +411,7 @@
     });
 
     function getGasUrl() {
-      return localStorage.getItem(GAS_URL_KEY) || '';
+      return safeGetStorage(GAS_URL_KEY) || '';
     }
 
     function openGasConfigModal() {
@@ -393,8 +421,7 @@
 
     function saveGasUrl() {
       const val = document.getElementById('gasUrlInput').value.trim();
-      if (val) localStorage.setItem(GAS_URL_KEY, val);
-      else localStorage.removeItem(GAS_URL_KEY);
+      safeSetStorage(GAS_URL_KEY, val || null);
       document.getElementById('gasModal').classList.add('hidden');
       loadUnits();
     }
@@ -408,10 +435,10 @@
           allUnitsData = Array.isArray(data) ? data : [];
           document.getElementById('syncModeSubtitle').textContent = 'Terhubung ke Google Apps Script Endpoint';
         } catch (e) {
-          allUnitsData = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+          allUnitsData = readStoredUnits();
         }
       } else {
-        allUnitsData = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+        allUnitsData = readStoredUnits();
         document.getElementById('syncModeSubtitle').textContent = 'Penyimpanan Browser Lokal (Aktif) • Siap dihubungkan ke Google Apps Script';
       }
       updateKPIAndCharts();
@@ -419,7 +446,7 @@
     }
 
     async function persistUnits() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(allUnitsData));
+      safeSetStorage(STORAGE_KEY, JSON.stringify(allUnitsData));
       const gasUrl = getGasUrl();
       if (gasUrl) {
         try {
@@ -477,32 +504,34 @@
       document.getElementById('statOpen').textContent = openCount;
       document.getElementById('statExpired').textContent = expCount;
 
-      if (clusterChartInstance) clusterChartInstance.destroy();
-      clusterChartInstance = new Chart(document.getElementById('clusterColumnChart'), {
-        type: 'bar',
-        data: {
-          labels: jenisList,
-          datasets: [
-            { label: 'Selesai (Close)', data: jenisList.map(j => closeMap[j]), backgroundColor: '#84BE2A', borderRadius: 6 },
-            { label: 'Proses (Open)', data: jenisList.map(j => openMap[j]), backgroundColor: '#E5A414', borderRadius: 6 }
-          ]
-        },
-        options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } } }
-      });
+      if (typeof Chart !== 'undefined') {
+        if (clusterChartInstance) clusterChartInstance.destroy();
+        clusterChartInstance = new Chart(document.getElementById('clusterColumnChart'), {
+          type: 'bar',
+          data: {
+            labels: jenisList,
+            datasets: [
+              { label: 'Selesai (Close)', data: jenisList.map(j => closeMap[j]), backgroundColor: '#84BE2A', borderRadius: 6 },
+              { label: 'Proses (Open)', data: jenisList.map(j => openMap[j]), backgroundColor: '#E5A414', borderRadius: 6 }
+            ]
+          },
+          options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } } }
+        });
 
-      const months = Object.keys(monthMap).sort();
-      if (lineChartInstance) lineChartInstance.destroy();
-      lineChartInstance = new Chart(document.getElementById('trendLineChart'), {
-        type: 'line',
-        data: {
-          labels: months.length ? months : ['Belum Ada Data'],
-          datasets: [
-            { label: 'Total Dijadwalkan', data: months.length ? months.map(m => monthMap[m].total) : [0], borderColor: '#1F7A6D', backgroundColor: 'rgba(31,122,109,0.12)', fill: true, tension: 0.3 },
-            { label: 'Selesai (Close)', data: months.length ? months.map(m => monthMap[m].close) : [0], borderColor: '#84BE2A', backgroundColor: 'rgba(132,190,42,0.12)', fill: true, tension: 0.3 }
-          ]
-        },
-        options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } } }
-      });
+        const months = Object.keys(monthMap).sort();
+        if (lineChartInstance) lineChartInstance.destroy();
+        lineChartInstance = new Chart(document.getElementById('trendLineChart'), {
+          type: 'line',
+          data: {
+            labels: months.length ? months : ['Belum Ada Data'],
+            datasets: [
+              { label: 'Total Dijadwalkan', data: months.length ? months.map(m => monthMap[m].total) : [0], borderColor: '#1F7A6D', backgroundColor: 'rgba(31,122,109,0.12)', fill: true, tension: 0.3 },
+              { label: 'Selesai (Close)', data: months.length ? months.map(m => monthMap[m].close) : [0], borderColor: '#84BE2A', backgroundColor: 'rgba(132,190,42,0.12)', fill: true, tension: 0.3 }
+            ]
+          },
+          options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } } }
+        });
+      }
     }
 
     function renderTable() {
@@ -638,6 +667,10 @@
     }
 
     async function exportMonthlyReport(format) {
+      if (typeof html2canvas === 'undefined' || (format === 'pdf' && !window.jspdf)) {
+        alert('Library export sedang dimuat atau tidak tersedia. Periksa koneksi internet Anda.');
+        return;
+      }
       const monthVal = document.getElementById('reportMonth').value;
       const rows = allUnitsData.filter(u => (u.tglComm || u.jadwalComm || '').startsWith(monthVal));
       const area = document.getElementById('reportRenderArea');
@@ -667,13 +700,30 @@
     }
 
     async function exportSingleUnit(id, format) {
+      if (typeof html2canvas === 'undefined' || !window.jspdf) {
+        alert('Library PDF sedang dimuat atau tidak tersedia. Periksa koneksi internet Anda.');
+        return;
+      }
       const u = allUnitsData.find(x => x.idUnit === id);
       if (!u) return;
+      const preRows = (u.temuanPreComm || []).map(t => `<li>${escapeHtml(t.nama)} — <b>${escapeHtml(t.status)}</b></li>`).join('') || '<li>Tidak ada temuan</li>';
+      const commRows = (u.temuanComm || []).map(t => `<li>${escapeHtml(t.nama)} — <b>${escapeHtml(t.status)}</b></li>`).join('') || '<li>Tidak ada temuan</li>';
       const area = document.getElementById('reportRenderArea');
       area.innerHTML = `
         <div style="border-bottom: 3px solid #145950; padding-bottom: 12px; margin-bottom: 18px;">
           <h2 style="margin:0;color:#145950;">STATUS COMMISSIONING UNIT — ${escapeHtml(u.noLambung)}</h2>
           <p style="margin:4px 0 0;font-size:12px;color:#475569;">${escapeHtml(u.jenisUnit)} (${escapeHtml(u.kelasUnit)}) • Area: ${escapeHtml(u.areaKerja)}</p>
+        </div>
+        <table style="width:100%;border-collapse:collapse;font-size:12px;margin-bottom:16px;">
+          <tr><td style="padding:6px;border:1px solid #cbd5e1;width:35%;"><b>Tipe Pekerjaan</b></td><td style="padding:6px;border:1px solid #cbd5e1;">${escapeHtml(u.tipePekerjaan)}</td></tr>
+          <tr><td style="padding:6px;border:1px solid #cbd5e1;"><b>Status A2B & Expired</b></td><td style="padding:6px;border:1px solid #cbd5e1;">${escapeHtml(u.statusUnitA2B)} (${u.tglExpired || 'N/A'})</td></tr>
+          <tr><td style="padding:6px;border:1px solid #cbd5e1;"><b>Jadwal / Tgl Commissioning</b></td><td style="padding:6px;border:1px solid #cbd5e1;">${u.jadwalComm || '-'} / ${u.tglComm || '-'}</td></tr>
+          <tr><td style="padding:6px;border:1px solid #cbd5e1;"><b>Surat Pre-Comm / Radio KTT</b></td><td style="padding:6px;border:1px solid #cbd5e1;">${escapeHtml(u.suratPreCommKTT || 'Open')} / ${escapeHtml(u.suratRadioKTT || 'Open')}</td></tr>
+          <tr><td style="padding:6px;border:1px solid #cbd5e1;"><b>Status Akhir</b></td><td style="padding:6px;border:1px solid #cbd5e1;"><b>${u.statusCommissioning === 'Close' ? 'SELESAI (Close)' : 'DALAM PROSES (Open)'}</b></td></tr>
+        </table>
+        <div style="font-size:12px;">
+          <p style="margin:0 0 4px;"><b>Temuan Pre-Commissioning:</b></p><ul style="margin:0 0 12px;padding-left:18px;">${preRows}</ul>
+          <p style="margin:0 0 4px;"><b>Temuan Commissioning:</b></p><ul style="margin:0;padding-left:18px;">${commRows}</ul>
         </div>`;
       const canvas = await html2canvas(area, { scale: 2 });
       const { jsPDF } = window.jspdf;

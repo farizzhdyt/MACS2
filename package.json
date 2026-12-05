@@ -1,0 +1,9 @@
+{
+  "name": "monitoring-commissioning-under-sis",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Monitoring Commissioning Alat Berat Under SIS - Web Portal for Vercel",
+  "scripts": {
+    "build": "rm -rf dist && mkdir -p dist && cp -f web-vercel/index.html dist/index.html"
+  }
+}

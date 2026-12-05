@@ -1,10 +1,6 @@
 {
-  "name": "monitoring-commissioning-under-sis",
+  "name": "monitoring-commissioning-under-sis-web",
   "version": "1.0.0",
   "private": true,
-  "description": "Monitoring Commissioning Alat Berat Under SIS - Web Edition for Vercel",
-  "scripts": {
-    "build": "echo 'Static site ready for Vercel'",
-    "start": "npx serve ."
-  }
+  "description": "Static web files for Monitoring Commissioning Under SIS"
 }
